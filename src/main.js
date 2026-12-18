@@ -17,6 +17,7 @@ import { coupe, interior } from './car.js'
 import { city, pavement } from './world.js'
 import { Drive, cars, events, dist, angle, wrap, districts, pickups } from './drive.js'
 import { Engine } from './sound.js'
+import { MobileInput, requestImmersive } from './mobile.js'
 
 const $ = (s) => document.querySelector(s),
   on = (s, f) => ($(s).onclick = f)
@@ -30,12 +31,21 @@ let prefs = {
   daylight: 0,
   id: 0,
   colors: cars.map((x) => x[6]),
-  quality: innerWidth < 760 ? 1 : 2,
+  quality: innerWidth < 760 ? (navigator.deviceMemory && navigator.deviceMemory < 4 ? 0 : 1) : 2,
   rain: true,
   sound: true,
   music: true,
   volume: 40,
   track: 0,
+  controlMode: 'touch',
+  sensitivity: 1,
+  autoAccelerate: false,
+  buttonSize: 1,
+  buttonOpacity: 0.72,
+  batterySaver: false,
+  engineVolume: 78,
+  environmentVolume: 64,
+  mobileTutorial: false,
   best: {},
 }
 try {
@@ -64,6 +74,8 @@ const scene = new T.Scene(),
   target = new T.Vector3(),
   audio = new Engine()
 const radio = createRadio(audio, prefs, save)
+const isMobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+const mobileInput = new MobileInput(prefs, (value) => { keys.left = value < -0.12; keys.right = value > 0.12 })
 const rear = new T.PerspectiveCamera(39, 3.4, 0.2, 320)
 function drawRear(p) {
   let w = Math.min(320, innerWidth * 0.31),
@@ -126,6 +138,14 @@ let car,
   notice = '',
   life = 0,
   currentColor
+let wheelValue = 0
+if (!['touch', 'tilt', 'wheel'].includes(prefs.controlMode)) prefs.controlMode = 'touch'
+prefs.sensitivity = clamp(Number(prefs.sensitivity) || 1, 0.5, 1.8)
+window.addEventListener('orientationchange', () => setTimeout(resize, 180))
+window.addEventListener('resize', () => {
+  document.body.classList.toggle('portrait-mobile', isMobile && innerHeight > innerWidth)
+})
+document.body.classList.toggle('portrait-mobile', isMobile && innerHeight > innerWidth)
 const traffic = fleetRenderer(scene, cars)
 const rivals = roster.map(([name, col, id]) => coupe(col, id, false))
 const patrol = Array.from({ length: 3 }, () => coupe('#e2edff', 4, false, true))
@@ -191,7 +211,8 @@ function resize() {
   let w = innerWidth,
     h = innerHeight
   cam.aspect = w / h
-  renderer.setPixelRatio(Math.min(devicePixelRatio, [0.75, 1, 1.45][prefs.quality], 1900 / w))
+  const autoQuality = isMobile && ((navigator.deviceMemory && navigator.deviceMemory < 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 6)) ? Math.min(prefs.quality, 1) : prefs.quality
+  renderer.setPixelRatio(Math.min(devicePixelRatio, [0.68, 0.88, 1.25][autoQuality], 1500 / w))
   renderer.setSize(w, h, false)
   ctx.canvas.width = w
   ctx.canvas.height = h
@@ -205,7 +226,7 @@ function choose(n) {
     '<i></i> ' +
     ([1, 6, 7].includes(mode)
       ? 'MIDNIGHT CUP　/　' + prefs.cup.length + ' OF 3 WINS'
-      : 'MIDNIGHT SERIES　/　VOL. 05')
+      : 'MIDNIGHT SERIES　/　VOL. 06')
   $('#dots').replaceChildren(
     ...events.map(([label], i) => {
       let el = document.createElement('button')
@@ -220,6 +241,7 @@ function choose(n) {
 function show(s) {
   $('#replay').hidden = s !== 'film'
   screen = s
+  if ($('#wheelControl')) updateControlMode()
   keys = {}
   for (let b of document.querySelectorAll('.held')) b.classList.remove('held')
   for (let id of ['shop', 'home', 'hud', 'modal']) $('#' + id).hidden = id !== screen
@@ -330,10 +352,45 @@ function settings() {
     dialog(
       'System',
       'Settings',
-      'WASD or arrows to drive, Space to drift, Shift for boost. C changes view, R recovers, M opens the map, Esc pauses. Touch the minimap for the full map.',
+      `<p>Choose steering and sound levels. Keyboard controls remain available on desktop.</p><label>Engine <span id="engineLevel">${prefs.engineVolume}%</span></label><input type="range" min="0" max="100" step="5" id="engineVolume" value="${prefs.engineVolume}"><label>Environment <span id="environmentLevel">${prefs.environmentVolume}%</span></label><input type="range" min="0" max="100" step="5" id="environmentVolume" value="${prefs.environmentVolume}">`,
       [
         ['Done', go],
         ['Radio', () => radio.open(dialog, render)],
+        [
+          'Mobile steering <span>' + ({ touch: 'Touch', tilt: 'Tilt', wheel: 'Wheel' }[prefs.controlMode]) + '</span>',
+          async () => {
+            const next = { touch: 'wheel', wheel: 'tilt', tilt: 'touch' }[prefs.controlMode]
+            if (next === 'tilt' && !(await mobileInput.enable())) {
+              prefs.controlMode = 'touch'
+              save()
+              dialog('Controls', 'Touch steering enabled', 'Motion sensors are unavailable or permission was denied. Touch steering is ready.', [['Done', render]])
+              return
+            }
+            prefs.controlMode = next
+            save()
+            render()
+          },
+        ],
+        [
+          'Recalibrate tilt',
+          () => { mobileInput.calibrate(); dialog('Controls', 'Tilt calibrated', 'Hold your phone in your preferred neutral position, then resume driving.', [['Done', render]]) },
+        ],
+        [
+          'Steering sensitivity <span>' + prefs.sensitivity.toFixed(1) + '×</span>',
+          () => { prefs.sensitivity = prefs.sensitivity >= 1.8 ? 0.5 : Math.round((prefs.sensitivity + 0.1) * 10) / 10; save(); render() },
+        ],
+        [
+          'Automatic acceleration <span>' + (prefs.autoAccelerate ? 'On' : 'Off') + '</span>',
+          () => { prefs.autoAccelerate = !prefs.autoAccelerate; save(); render() },
+        ],
+        [
+          'Touch size / opacity <span>' + Math.round(prefs.buttonSize * 100) + '% / ' + Math.round(prefs.buttonOpacity * 100) + '%</span>',
+          () => { prefs.buttonSize = prefs.buttonSize >= 1.25 ? 0.85 : prefs.buttonSize + 0.1; prefs.buttonOpacity = prefs.buttonOpacity >= 0.9 ? 0.45 : prefs.buttonOpacity + 0.1; save(); applyTouchPrefs(); render() },
+        ],
+        [
+          'Battery saver <span>' + (prefs.batterySaver ? '30 FPS' : '60 FPS') + '</span>',
+          () => { prefs.batterySaver = !prefs.batterySaver; save(); render() },
+        ],
         [
           'Sky <span>' + ['Cycle', 'Midnight', 'Sunset'][prefs.daylight] + '</span>',
           () => {
@@ -369,10 +426,19 @@ function settings() {
         ],
       ],
     )
+    for (const [id, pref, label] of [['engineVolume', 'engineVolume', 'engineLevel'], ['environmentVolume', 'environmentVolume', 'environmentLevel']]) {
+      const slider = $('#' + id)
+      slider.oninput = () => { prefs[pref] = Number(slider.value); $('#' + label).textContent = slider.value + '%'; save() }
+    }
   }
   render()
 }
 function start() {
+  if (isMobile) requestImmersive()
+  if (isMobile && prefs.controlMode === 'tilt') mobileInput.calibrate()
+  if (isMobile && prefs.controlMode === 'tilt' && !mobileInput.listening) mobileInput.enable().then((ok) => {
+    if (!ok) { prefs.controlMode = 'touch'; save(); updateControlMode(); say('Touch steering enabled') }
+  })
   radio.sync()
   if (prefs.sound) audio.start()
   film = []
@@ -383,6 +449,13 @@ function start() {
   life = 0
   view = 0
   notice = ''
+  applyTouchPrefs()
+  updateControlMode()
+  if (isMobile && !prefs.mobileTutorial) {
+    prefs.mobileTutorial = true
+    save()
+    dialog('First race', 'Your controls', 'Hold the large left and right pads to steer. Gas is automatic when enabled in Settings. Tap DRIFT, NOS and BRAKE when needed. Open Settings from pause to choose tilt or wheel steering.', [['Let’s race', resume], ['Settings', settings]])
+  }
 }
 function pause() {
   if (screen !== 'hud') return
@@ -417,6 +490,19 @@ function resume() {
   if (prefs.sound) audio.start()
   show('hud')
   document.activeElement.blur()
+}
+function updateControlMode() {
+  const touch = $('#touch'), wheel = $('#wheelControl')
+  touch.dataset.mode = prefs.controlMode
+  touch.classList.toggle('auto-gas', prefs.autoAccelerate)
+  touch.style.setProperty('--touch-opacity', prefs.buttonOpacity)
+  touch.style.setProperty('--touch-scale', prefs.buttonSize)
+  wheel.hidden = !(isMobile && prefs.controlMode === 'wheel' && screen === 'hud')
+}
+function applyTouchPrefs() {
+  if (!$('#touch')) return
+  $('#touch').style.setProperty('--touch-opacity', prefs.buttonOpacity)
+  $('#touch').style.setProperty('--touch-scale', prefs.buttonSize)
 }
 // Show the order at the player's finish, without inventing times for racers still on course.
 function standings() {
@@ -684,6 +770,7 @@ window.addEventListener('keydown', (e) => {
 })
 window.addEventListener('keyup', (e) => (keys[controls[e.code]] = 0))
 window.addEventListener('blur', pause)
+for (const gesture of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(gesture, (e) => e.preventDefault(), { passive: false })
 document.querySelectorAll('[data-key]').forEach((b) => {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId)
@@ -698,6 +785,17 @@ document.querySelectorAll('[data-key]').forEach((b) => {
         b.classList.remove('held')
       }
 })
+const wheelControl = $('#wheelControl')
+let wheelPointer = null
+function setWheelFromEvent(e) {
+  const r = wheelControl.getBoundingClientRect()
+  const dx = (e.clientX - (r.left + r.width / 2)) / (r.width * 0.46)
+  wheelValue = clamp(dx, -1, 1)
+  wheelControl.style.setProperty('--wheel-turn', (wheelValue * 105) + 'deg')
+}
+wheelControl.onpointerdown = (e) => { wheelPointer = e.pointerId; wheelControl.setPointerCapture(e.pointerId); setWheelFromEvent(e) }
+wheelControl.onpointermove = (e) => { if (wheelPointer === e.pointerId) setWheelFromEvent(e) }
+wheelControl.onpointerup = wheelControl.onpointercancel = () => { wheelPointer = null; wheelValue = 0; wheelControl.style.setProperty('--wheel-turn', '0deg') }
 function drawMap(c, full) {
   if (game.pass) {
     const p = game.p,
@@ -1264,6 +1362,7 @@ function frame(t) {
   }
   if (screen === 'hud') {
     const padsHit = game.padCount
+    const wasBoosting = game.p.boost
     let cameras = game.speeds?.length
     let old = game.cp,
       n = Math.ceil(game.count),
@@ -1272,7 +1371,10 @@ function frame(t) {
     life -= dt
     acc += dt
     while (acc >= 1 / 120) {
-      game.step(1 / 120, keys)
+      const driving = { ...keys, gas: keys.gas || prefs.autoAccelerate }
+      if (isMobile && prefs.controlMode === 'tilt') driving.steer = mobileInput.value
+      if (isMobile && prefs.controlMode === 'wheel') driving.steer = wheelValue
+      game.step(1 / 120, driving)
       capture()
       acc -= 1 / 120
     }
@@ -1295,8 +1397,10 @@ function frame(t) {
     }
     if (hits !== game.bumps) {
       audio.beep(68, 0.27)
+      audio.cue('crash')
       if (game.sky) say('Guardrail')
     }
+    if (!wasBoosting && game.p.boost) audio.cue('nitro')
     if (!mode && !game.sky)
       pickups.forEach((q, i) => {
         if (!prefs.found.includes(i) && dist(game.p, q) < 2.84) {
@@ -1318,11 +1422,20 @@ function frame(t) {
   audio.update(
     game.p,
     screen === 'hud' && prefs.sound,
-    keys.gas,
+    keys.gas || (prefs.autoAccelerate && screen === 'hud'),
     prefs.rain && !game.sky && !game.pass,
     game.mode === 4 ? Math.min(...game.patrols.map((c) => dist(c, game.p))) : Infinity,
+    prefs.id,
+    prefs.engineVolume,
+    prefs.environmentVolume,
+    game.pass && game.p.s > 760 && game.p.s < 930,
   )
-  if (screen !== 'modal') render(dt)
+  radio.duckTo(screen === 'hud' && (game.p.boost || (Math.abs(game.p.v) > 39 && (keys.gas || prefs.autoAccelerate))) ? 0.62 : 1)
+  const renderEvery = prefs.batterySaver ? 1000 / 30 : 1000 / 60
+  if (screen !== 'modal' && t - (frame.lastRender || 0) >= renderEvery) {
+    frame.lastRender = t
+    render(dt)
+  }
   $('#boot').hidden = true
   requestAnimationFrame(frame)
 }

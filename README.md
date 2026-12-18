@@ -1,4 +1,4 @@
-# NEON / Midnight City 0.5.1
+# NEON / Midnight City 0.6
 
 Open index.html directly in Chrome with WebGL 2 enabled. The game runs offline. Choose Start for Summit Rush or press the right arrow once and choose Drive to explore.
 
@@ -32,6 +32,18 @@ You start in the orange Kaze R7 with five racers ahead and two beside you. Hold 
 | Escape | Pause or resume during a run |
 
 On touch devices, use the on-screen controls. Landscape makes more of the road visible. The pause menu includes recovery. In Settings, select Low graphics to turn off planar reflections, change the sky or switch off rain. Audio starts after an input.
+
+## V0.6 mobile play
+
+On phones and tablets, rotate to landscape for play. The game asks for fullscreen and landscape locking when the browser supports those APIs; iPhone Safari may require rotating manually and does not always allow page fullscreen. Safe-area insets protect the controls from the notch and Dynamic Island. The first mobile race has a short controls prompt.
+
+Pause and open Settings to choose Touch, Tilt or Wheel steering, adjust tilt sensitivity, recalibrate the phone, toggle automatic acceleration, change touch button size and opacity, or switch to 30 FPS battery saver. Tilt permission is requested by the control selection gesture on iOS. If permission is unavailable or denied, the game selects touch controls. W/A/S/D and arrow-key controls continue to work on desktop. Engine and environment levels are in Settings; music volume and track selection remain in Radio. Intense boost lowers music volume briefly.
+
+Progress remains in the existing `neon.v2` browser save, so cars, credits, tuning, records, music choice and event progress carry forward. Procedural vehicle and effects audio runs locally with Web Audio; no network service or paid API is required.
+
+### Device checks
+
+Automated tests cover vehicle simulation, analog steering and tilt permission/calibration logic. The build does not simulate physical gyroscopes, iPhone Safari fullscreen behavior, thermal limits or speakers. Before release, manually check portrait-to-landscape rotation and safe-area placement on iPhone Safari, Android Chrome and a tablet; grant and deny motion permission on iOS; try multi-touch, wheel steering, automatic acceleration and audio in a race; and compare 60 FPS with battery saver on representative hardware.
 
 ## City and events
 

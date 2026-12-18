@@ -245,7 +245,7 @@ export class Drive {
     this.spring +=
       (-this.heave * 150 - this.spring * 9 + Math.sin(this.total * 1.9) * Math.min(abs * 0.08, 3)) * dt
     this.heave += this.spring * dt
-    let steer = Number(!!k.right) - Number(!!k.left)
+    let steer = k.steer ?? (Number(!!k.right) - Number(!!k.left))
     p.steer += (steer - p.steer) * (1 - Math.exp(-10 * dt))
     acc += this.tune * 1.5
     max += this.tune * 2

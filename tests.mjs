@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { Drive, angle, wrap, dist, cars, pickups } from './src/drive.js'
+import { MobileInput } from './src/mobile.js'
 const dt = 1 / 120
 function simulate(mode, id, seconds, driver) {
   let d = new Drive(mode, id)
@@ -33,6 +34,7 @@ for (let mode of [1, 2])
   }
 assert.ok(simulate(0, 0, 1, () => ({ gas: true, right: true })).p.x > 0)
 assert.ok(simulate(0, 0, 1, () => ({ gas: true, left: true })).p.x < 0)
+assert.ok(simulate(0, 0, 1, () => ({ gas: true, steer: 0.45 })).p.x > 0)
 assert.ok(simulate(0, 0, 1, () => ({ brake: true })).p.z > 0)
 assert.ok(simulate(0, 0, 1, () => ({ gas: true, boost: true })).p.nitro < 80)
 assert.equal(simulate(1, 0, 2, () => ({ gas: true })).time, 0)
@@ -189,3 +191,25 @@ rail.recover()
 assert.equal(rail.p.lane, 0)
 assert.ok(rail.p.s <= previous && rail.p.s > previous - 30)
 console.log('Summit rivals, continuity, barriers, recovery and speed traps passed.')
+
+const eventListeners = new Map()
+globalThis.window = {
+  addEventListener: (name, fn) => eventListeners.set(name, fn),
+  removeEventListener: (name) => eventListeners.delete(name),
+}
+globalThis.DeviceOrientationEvent = class DeviceOrientationEvent {
+  static async requestPermission() { return 'granted' }
+}
+const tilt = new MobileInput({ sensitivity: 1.2 })
+assert.equal(await tilt.enable(), true)
+tilt.read({ gamma: 0 })
+tilt.read({ gamma: 14 })
+assert.ok(tilt.value > 0 && tilt.value <= 0.7)
+tilt.calibrate()
+tilt.read({ gamma: 14 })
+assert.equal(tilt.value, 0)
+tilt.read({ gamma: 32 })
+assert.ok(tilt.value > 0)
+tilt.destroy()
+assert.equal(eventListeners.has('deviceorientation'), false)
+console.log('Mobile tilt permission, calibration, filtering, and cleanup passed.')

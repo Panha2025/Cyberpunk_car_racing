@@ -5,11 +5,12 @@ export function createRadio(engine, prefs, save) {
   let bus,
     active = -1,
     started = false,
-    failed = false
+    failed = false,
+    duck = 1
   const label = () => songs[prefs.track]
   function level() {
-    if (bus) bus.gain.setTargetAtTime((prefs.volume / 100) * 0.64, engine.ctx.currentTime, 0.035)
-    else player.volume = (prefs.volume / 100) * 0.64
+    if (bus) bus.gain.setTargetAtTime((prefs.volume / 100) * 0.64 * duck, engine.ctx.currentTime, 0.18)
+    else player.volume = (prefs.volume / 100) * 0.64 * duck
   }
   function refresh() {
     const panel = document.querySelector('#station')
@@ -103,5 +104,5 @@ export function createRadio(engine, prefs, save) {
     document.querySelector('#toggleMusic').onclick = toggle
     sync()
   }
-  return { sync, open, toggle, next: () => change(1), label }
+  return { sync, open, toggle, next: () => change(1), label, duckTo: (value) => { duck = value; level() } }
 }
