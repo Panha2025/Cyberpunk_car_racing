@@ -76,6 +76,7 @@ const scene = new T.Scene(),
 const radio = createRadio(audio, prefs, save)
 const isMobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 const mobileInput = new MobileInput(prefs, (value) => { keys.left = value < -0.12; keys.right = value > 0.12 })
+let effectiveQuality = prefs.quality
 const rear = new T.PerspectiveCamera(39, 3.4, 0.2, 320)
 function drawRear(p) {
   let w = Math.min(320, innerWidth * 0.31),
@@ -212,6 +213,7 @@ function resize() {
     h = innerHeight
   cam.aspect = w / h
   const autoQuality = isMobile && ((navigator.deviceMemory && navigator.deviceMemory < 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 6)) ? Math.min(prefs.quality, 1) : prefs.quality
+  effectiveQuality = autoQuality
   renderer.setPixelRatio(Math.min(devicePixelRatio, [0.68, 0.88, 1.25][autoQuality], 1500 / w))
   renderer.setSize(w, h, false)
   ctx.canvas.width = w
@@ -1238,7 +1240,7 @@ function render(dt) {
   if (ghost.visible) place(ghost, replay)
   place(car, p)
   car.tick(dt, p.v, p.steer, p.brake, p.boost, game.heave, game.damage)
-  traffic(menu ? [] : game.traffic, p, prefs.quality)
+  traffic(menu ? [] : game.traffic, p, effectiveQuality)
   const field = menu && mode === 6 ? exhibition : game.rivals
   rivals.forEach((m, i) => {
     const t = field[i]
@@ -1343,8 +1345,8 @@ function render(dt) {
   cam.lookAt(target)
   cam.updateProjectionMatrix()
   cabin(false, p)
-  cull(cam, prefs.quality)
-  road(cam, target, [0, 0.38, 0.62][prefs.quality], prefs.rain ? 1 : 0.12, upper)
+  cull(cam, effectiveQuality)
+  road(cam, target, [0, 0.38, 0.62][effectiveQuality], prefs.rain ? 1 : 0.12, upper)
   cabin(!menu && view === 1, p)
   renderer.render(scene, cam)
   weather(p, menu)
