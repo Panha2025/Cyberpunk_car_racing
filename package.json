@@ -1,0 +1,19 @@
+{
+  "name": "neon-midnight-city",
+  "version": "0.5.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/dm-mono": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1"
+  }
+}

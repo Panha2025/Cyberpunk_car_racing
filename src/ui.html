@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NEON / Midnight City</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><style>/*style*/</style></head>
+<body>
+<canvas id="view"></canvas><canvas id="weather"></canvas><div id="shade"></div>
+<header><div class="logo"><em></em> NEON <small> / MC</small></div><div class="tools"><span id="wallet"></span><button id="sound" aria-label="Music and sound effects"></button><button id="settings" aria-label="Settings">⚙</button></div></header>
+<main id="home">
+<section>
+<div class="eyebrow"><i></i> MIDNIGHT SERIES &nbsp; / &nbsp; VOL. 05</div>
+<h1>NEON<span>MIDNIGHT CITY</span></h1>
+<div id="choose"><div id="mode"><button id="prev" aria-label="Previous mode">‹</button><strong id="event"></strong><button id="next" aria-label="Next mode">›</button></div>
+<div id="dots"></div><p id="brief"></p>
+<div class="actions"><button class="primary" id="play">Drive <b>↗</b></button><button id="garage">Garage</button></div></div>
+</section>
+<div class="tag"><small>SELECTED CAR</small><div id="carName"></div></div>
+</main>
+<div id="shop" hidden><section><div class="eyebrow"><i></i> GARAGE</div><h2 id="model"></h2><div id="category"></div><div id="stats"></div><div class="eyebrow">BODY COLOR</div><div id="paint"></div>
+<div class="actions"><button id="backCar" aria-label="Previous car">‹</button><button id="equip" class="primary"></button><button id="forwardCar" aria-label="Next car">›</button></div>
+<div class="lower"><button class="flat" id="exit">← Menu</button><button id="trim" class="flat">Trim</button><button id="tune" class="flat">Tune</button></div></section></div>
+<div id="hud" hidden>
+<div class="info"><small id="label"></small><div id="objective"></div><div id="second"></div><div id="bar"><i></i></div></div>
+<div id="buttons"><button id="radioHUD" aria-label="Radio">♫</button><button id="cam" aria-label="Camera">C</button><button id="pause" aria-label="Pause">Ⅱ</button></div>
+<div id="nav"></div><div id="message"></div><canvas id="map" width="420" height="420"></canvas>
+<div id="speed"><div id="damage" hidden></div><div><span id="km">000</span><strong> KM/H</strong></div><div class="gauge"><i id="boost"></i></div><small id="gear"></small></div>
+<div id="hint">WASD / ARROWS &nbsp; DRIVE　 SPACE &nbsp; DRIFT　 SHIFT &nbsp; BOOST　 C &nbsp; CAMERA　 M &nbsp; MAP　 R &nbsp; RECOVER</div>
+<div id="touch"><div><button data-key="left">◀</button><button data-key="right">▶</button></div><div><button data-key="drift">DRIFT</button><button data-key="boost">NOS</button><button data-key="brake">▼</button><button data-key="gas">▲</button></div></div></div>
+<div id="replay" hidden><span>● REPLAY</span><button id="angle">Camera</button><button id="closeReplay">Exit</button></div>
+<div id="modal" hidden><div class="sheet"><small class="eyebrow" id="over"></small><h2 id="title"></h2><div id="content"></div><div id="options"></div></div></div>
+<div id="boot">STARTING ENGINE</div>
+<script>window.onerror=function(m){let e=document.querySelector('#boot');e.hidden=false;e.textContent='Could not start. '+m+' • Open in Chrome with WebGL 2 enabled.'}</script>
+<audio id="music" preload="none"></audio><!--tracks--><script>/*code*/</script></body></html>
